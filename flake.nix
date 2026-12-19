@@ -15,6 +15,7 @@
       devShells.${system}.default = pkgs.mkShell {
         packages = with pkgs; [
           platformio
+          clang-tools
           python3
           git
           picocom

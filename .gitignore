@@ -1,3 +1,5 @@
 .platformio/
 .pio/
 .direnv/
+**/.cache/clangd/
+compile_commands.json

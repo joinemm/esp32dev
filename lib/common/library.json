@@ -1,0 +1,14 @@
+{
+  "name": "common",
+  "version": "0.1.0",
+  "description": "Reusable firmware components for ESP32 devices",
+  "frameworks": [
+    "arduino"
+  ],
+  "platforms": [
+    "espressif32"
+  ],
+  "build": {
+    "srcDir": "src"
+  }
+}
