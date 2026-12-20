@@ -8,6 +8,9 @@
   "platforms": [
     "espressif32"
   ],
+  "dependencies": {
+    "tzapu/WiFiManager": "2.0.17"
+  },
   "build": {
     "srcDir": "src"
   }
