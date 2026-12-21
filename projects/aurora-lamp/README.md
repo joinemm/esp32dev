@@ -12,6 +12,8 @@ the **visibility score** $V$.
 V = \frac{A S}{100}
 ```
 
+<br>
+
 For example, activity of 80 under a sky rated 75 gives a visibility score
 of 60. A clear, dark sky preserves the full activity score. Daylight or
 complete low cloud reduces it to zero.
@@ -45,9 +47,13 @@ A = \frac{0.849 \cdot 80 + 0.789 \cdot 61 + 0.616 \cdot 100}
   \approx 78.8
 ```
 
+<br>
+
 ```math
 C = 1 - (1 - 0.849)(1 - 0.789)(1 - 0.616) \approx 0.988
 ```
+
+<br>
 
 With geographic coverage $C$ of about 98.8%, an alert starts at 70.5 points if Pello is red and
 stays active down to 55.5 points. Suppose the Sun is 20° below the horizon,
@@ -95,11 +101,13 @@ interval from a to b.
 
 ```math
 \begin{aligned}
-\Delta R &= R(t) - R(t - 30\,\text{min}) \\
-T &= \operatorname{clamp}\left(\frac{5\,\Delta R}{H}, -5, 5\right) \\
-a &= \operatorname{clamp}(B + T, 0, 100)
+\Delta R &= R(t) - R(t - 30\,\text{min}) \\[0.5em]
+T &= \text{clamp}\left(\frac{5\,\Delta R}{H}, -5, 5\right) \\[0.5em]
+a &= \text{clamp}(B + T, 0, 100)
 \end{aligned}
 ```
+
+<br>
 
 Here **t** is the station's latest observation time and **a** is its
 adjusted activity. If any of the seven five-minute samples is missing,
@@ -122,16 +130,20 @@ gives northward and eastward offsets in kilometres.
 
 ```math
 \begin{aligned}
-N_i &= 6371(\varphi_i - \varphi) \\
+N_i &= 6371(\varphi_i - \varphi) \\[0.5em]
 E_i &= 6371(\lambda_i - \lambda)\cos\left(\frac{\varphi_i + \varphi}{2}\right)
 \end{aligned}
 ```
+
+<br>
 
 ```math
 w_i = \exp\left[-\frac{1}{2}\left(
 \left(\frac{N_i}{100}\right)^2 + \left(\frac{E_i}{200}\right)^2
 \right)\right]
 ```
+
+<br>
 
 For example, 100 km north and 200 km east each give a weight of about 0.61
 when the other offset is zero. There is no fixed distance cutoff. The
@@ -152,6 +164,8 @@ A = \frac{\sum_i w_i a_i}{\sum_i w_i}
 \qquad C = 1 - \prod_i (1 - w_i)
 ```
 
+<br>
+
 **A** is the weighted mean. **C** measures geographic coverage from 0 to 1.
 The second equation multiplies the uncovered fractions left by each station.
 The lamp displays 100C as coverage points.
@@ -171,6 +185,8 @@ of the observer that have reached at least yellow, excluding the primary.
 \text{Northern signal}_i = B_i w_i \frac{N_i}{\sqrt{N_i^2 + E_i^2}}
 ```
 
+<br>
+
 The last factor is the cosine of the bearing from north. It equals one
 due north and approaches zero toward east or west. The lamp reports the
 strongest signal if it reaches 20 points. It uses the base score Bᵢ before
@@ -187,8 +203,10 @@ factor can reduce visibility independently.
 For solar elevation h in degrees, negative below the horizon,
 
 ```math
-D = \operatorname{clamp}\left(\frac{-h - 6}{12}, 0, 1\right)
+D = \text{clamp}\left(\frac{-h - 6}{12}, 0, 1\right)
 ```
+
+<br>
 
 The model gives no credit for darkness at −6° or higher, half credit at
 −12°, and full credit at −18° or lower.
@@ -203,6 +221,8 @@ fraction to avoid adding overlapping layers.
 F = \frac{\max(0.5\,\text{total},\, \text{low},\, 0.9\,\text{mid},\, 0.7\,\text{high})}{100}
 ```
 
+<br>
+
 The cloud transmission factor is $1 - F^2$. This quadratic penalty leaves room for viewing through gaps. A sky with
 50% low cloud retains 75% of the score. At 100% low cloud the score falls
 to zero. A completely overcast high layer alone retains 51%. This is why
@@ -216,10 +236,12 @@ A full Moon directly overhead reduces the score by 25%.
 
 ```math
 \begin{aligned}
-M &= f \max(0, \sin m) \\
+M &= f \max(0, \sin m) \\[0.5em]
 S &= 100 D (1 - F^2)(1 - 0.25 M)
 \end{aligned}
 ```
+
+<br>
 
 The lamp estimates the Sun's elevation using NOAA's fractional-year
 equations and the Moon's position and illumination using low-order
@@ -234,6 +256,8 @@ same amount, preserving a 15-point gap.
 ```math
 V = \frac{A S}{100} \qquad P = 40(1 - C)
 ```
+
+<br>
 
 - **Start** when $V \ge 70 + P$ and the primary station is red.
 - **Keep** an active alert while $V \ge 55 + P$.

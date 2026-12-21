@@ -1,6 +1,7 @@
 # Aurora Lamp
 
 - Use GitHub math fences for displayed equations in the README.
+  Use `\text{clamp}` because GitHub blocks `\operatorname`.
 - In `src/main.cpp`, `monitorAurora()` schedules one
   `getReadings()` call per refresh. Pass the resulting `const Readings &` to
   `printReadings()` and any future LED consumer. Keep fetching, scoring and
