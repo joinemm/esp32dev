@@ -4,6 +4,8 @@
 
 - [Aurora Lamp](projects/aurora-lamp/) combines geomagnetic activity, cloud
   cover and local sky brightness to estimate when to look for northern lights.
+- [Energy Price Display](projects/energy-price-display/) shows a sample
+  electricity price on a four-digit seven-segment display.
 
 ## Libraries
 
@@ -15,7 +17,8 @@
 Run `nix develop` from the repository root. These examples use Aurora Lamp. For
 another project, replace `aurora-lamp` with its directory name.
 
-Run the project's native tests on your computer without a connected board.
+For projects with a native environment, run the project's native tests on your
+computer without a connected board.
 
 ```sh
 pio test -d projects/aurora-lamp -e native
