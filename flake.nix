@@ -12,7 +12,10 @@
       pkgs = import nixpkgs { inherit system; };
       compileCommands = pkgs.writeShellApplication {
         name = "compile-commands";
-        runtimeInputs = [ pkgs.git pkgs.platformio ];
+        runtimeInputs = with pkgs; [
+          git
+          platformio
+        ];
         text = ''
           repo_root=$(git rev-parse --show-toplevel)
           cd "$repo_root"
@@ -39,6 +42,7 @@
 
         shellHook = ''
           export PLATFORMIO_CORE_DIR="$PWD/.platformio"
+          export CLANGD_FLAGS="''${CLANGD_FLAGS:-} --query-driver=$PLATFORMIO_CORE_DIR/packages/toolchain-*/bin/*-elf-g++,$PLATFORMIO_CORE_DIR/packages/toolchain-*/bin/*-elf-gcc"
         '';
       };
     };

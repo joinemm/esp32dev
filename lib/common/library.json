@@ -9,6 +9,9 @@
     "espressif32"
   ],
   "dependencies": {
+    "bblanchon/ArduinoJson": "^7.4.2",
+    "HTTPClient": "*",
+    "NetworkClientSecure": "*",
     "tzapu/WiFiManager": "2.0.17"
   },
   "build": {
