@@ -12,6 +12,9 @@
 
 ## Project conventions
 
+- Describe libraries by purpose in the top-level README. Keep function lists
+  out of the overview.
+
 - Put reusable code in `lib/common/src` and device-specific behavior in
   `projects/<name>/src`. Keep common independent of its callers. Use `.h` for
   C++ headers.
