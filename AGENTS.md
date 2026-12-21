@@ -12,8 +12,8 @@
 
 ## Project conventions
 
-- Describe libraries by purpose in the top-level README. Keep function lists
-  out of the overview.
+- Describe libraries by purpose in the top-level README. Keep function lists out
+  of the overview.
 
 - Put reusable code in `lib/common/src` and device-specific behavior in
   `projects/<name>/src`. Keep common independent of its callers. Use `.h` for
@@ -37,6 +37,8 @@
 Run `nix develop` from the repo root. Start the editor from that environment so
 clangd inherits `CLANGD_FLAGS` and can query the ESP32 toolchain.
 
+- Use `nix fmt -- <changed-files>` from the repo root to format files you
+  edited. Run `nix fmt` for repository-wide formatting.
 - Build affected firmware with `pio run -d projects/<name>`.
 - Run `compile-commands` after source layout or dependency changes to refresh
   clangd databases. Check affected headers directly, for example

@@ -2,9 +2,10 @@
 
 ## Projects
 
-- [Aurora Lamp](projects/aurora-lamp/README.md) combines geomagnetic activity,
-  cloud cover and local sky brightness to estimate when to look for northern lights.
+- [Aurora Lamp](projects/aurora-lamp/) combines geomagnetic activity, cloud
+  cover and local sky brightness to estimate when to look for northern lights.
 
 ## Libraries
 
-- [Common](lib/common/) provides reusable components for ESP32 firmware projects.
+- [Common](lib/common/) provides reusable components for ESP32 firmware
+  projects.

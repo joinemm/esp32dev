@@ -3,10 +3,14 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    treefmt-nix = {
+      url = "github:numtide/treefmt-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
-    { nixpkgs, ... }:
+    { nixpkgs, treefmt-nix, ... }:
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
@@ -30,6 +34,32 @@
       };
     in
     {
+      formatter.${system} = treefmt-nix.lib.mkWrapper pkgs {
+        projectRootFile = "flake.nix";
+
+        programs = {
+          clang-format.enable = true;
+          deno.enable = true;
+          jsonfmt.enable = true;
+          nixfmt.enable = true;
+          shfmt = {
+            enable = true;
+            indent_size = 2;
+          };
+        };
+
+        settings.formatter.deno = {
+          includes = pkgs.lib.mkForce [
+            "*.md"
+            "*.markdown"
+          ];
+          options = [
+            "--indent-width=2"
+            "--use-tabs=false"
+          ];
+        };
+      };
+
       devShells.${system}.default = pkgs.mkShell {
         packages = with pkgs; [
           platformio
