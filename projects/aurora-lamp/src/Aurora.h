@@ -61,7 +61,8 @@ struct Relevance {
 
 // FMI recommends favoring similar latitudes because auroras extend east-west.
 // These Gaussian scales are heuristics for Finland, not calibrated ranges.
-inline Relevance relevance(double latitude, double longitude, const Station &s) {
+inline Relevance relevance(double latitude, double longitude,
+                           const Station &s) {
   constexpr double rad = 3.141592653589793 / 180;
   constexpr double kmPerDegree = 6371 * rad;
   const double north = (s.latitude - latitude) * kmPerDegree;

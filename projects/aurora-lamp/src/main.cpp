@@ -61,10 +61,13 @@ Readings getReadings() {
 
   aurora::Samples samples{};
   const bool received = esp32common::getHttps(
-      "https://cdn.fmi.fi/apps/magnetic-disturbance-observation-graphs/serve-data.php", fmiRoot,
+      "https://cdn.fmi.fi/apps/magnetic-disturbance-observation-graphs/"
+      "serve-data.php",
+      fmiRoot,
       [&](esp32common::HttpsBody &input) {
         return aurora::readSeries(input, time(nullptr), samples);
-      }, 96 * 1024);
+      },
+      96 * 1024);
   result.status = Readings::Status::NoObservation;
   if (!received) {
     monitor.reset();
@@ -76,7 +79,8 @@ Readings getReadings() {
     clouds = {};
 
   const time_t now = time(nullptr);
-  result.observations = aurora::estimateActivity(samples, latitude, longitude, now);
+  result.observations =
+      aurora::estimateActivity(samples, latitude, longitude, now);
   if (!result.observations.primary.station || !clouds.fresh(now)) {
     monitor.reset();
     if (result.observations.primary.station)
@@ -89,7 +93,8 @@ Readings getReadings() {
   result.clouds = clouds;
   result.sun = esp32common::solarElevation(utc, latitude, longitude);
   result.moon = esp32common::moonPosition(now, latitude, longitude);
-  result.view = monitor.evaluate(result.observations, clouds, result.sun, result.moon);
+  result.view =
+      monitor.evaluate(result.observations, clouds, result.sun, result.moon);
   result.status = Readings::Status::Ready;
   return result;
 }
@@ -121,10 +126,12 @@ void printReadings(const Readings &readings) {
   char north[80]{};
   const auto &warning = readings.observations.north;
   if (warning.station)
-    snprintf(north, sizeof(north), "North           FMI %s  |  %s  |  R-index %.2f\n",
+    snprintf(north, sizeof(north),
+             "North           FMI %s  |  %s  |  R-index %.2f\n",
              warning.station->code, warning.activity(), warning.index);
   if (readings.status != Readings::Status::Ready) {
-    logMessage("%s\n%sVisibility      unknown (no fresh weather)", summary, north);
+    logMessage("%s\n%sVisibility      unknown (no fresh weather)", summary,
+               north);
     return;
   }
 
@@ -144,8 +151,8 @@ void printReadings(const Readings &readings) {
              "Visibility      %s  (%.1f/100)",
              summary, trend, north, readings.clouds.total, readings.sun,
              readings.moon.elevation, readings.moon.illumination * 100,
-             readings.observations.activity, readings.observations.coverage * 100,
-             view.conditions,
+             readings.observations.activity,
+             readings.observations.coverage * 100, view.conditions,
              view.recommendation(), view.score);
 }
 
@@ -205,8 +212,10 @@ void setup() {
   WiFi.onEvent(
       [](arduino_event_id_t) {
         logMessage("Wi-Fi connected  |  IP %s  |  RSSI %d dBm",
-                   WiFi.localIP().toString().c_str(), static_cast<int>(WiFi.RSSI()));
-        configTzTime(aurora::finnishTimeZone, "pool.ntp.org", "time.cloudflare.com");
+                   WiFi.localIP().toString().c_str(),
+                   static_cast<int>(WiFi.RSSI()));
+        configTzTime(aurora::finnishTimeZone, "pool.ntp.org",
+                     "time.cloudflare.com");
       },
       ARDUINO_EVENT_WIFI_STA_GOT_IP);
   WiFi.onEvent(

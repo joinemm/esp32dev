@@ -39,4 +39,4 @@ private:
   WiFiManager manager_;
 };
 
-}
+} // namespace esp32common

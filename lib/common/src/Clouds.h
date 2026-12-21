@@ -14,14 +14,17 @@ struct Clouds {
   }
 };
 
-template <typename Input>
-bool readClouds(Input &input, Clouds &out) {
+template <typename Input> bool readClouds(Input &input, Clouds &out) {
   JsonDocument doc;
-  if (deserializeJson(doc, input)) return false;
+  if (deserializeJson(doc, input))
+    return false;
   JsonObjectConst data = doc["current"];
-  if (!data["time"].is<time_t>()) return false;
-  for (const char *key : {"cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high"}) {
-    if (!data[key].is<unsigned>() || data[key].as<unsigned>() > 100) return false;
+  if (!data["time"].is<time_t>())
+    return false;
+  for (const char *key : {"cloud_cover", "cloud_cover_low", "cloud_cover_mid",
+                          "cloud_cover_high"}) {
+    if (!data[key].is<unsigned>() || data[key].as<unsigned>() > 100)
+      return false;
   }
   out = {data["time"].as<time_t>(), data["cloud_cover"].as<int>(),
          data["cloud_cover_low"].as<int>(), data["cloud_cover_mid"].as<int>(),
@@ -29,4 +32,4 @@ bool readClouds(Input &input, Clouds &out) {
   return true;
 }
 
-}
+} // namespace esp32common

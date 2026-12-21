@@ -19,19 +19,22 @@ String escapeHtml(String text) {
   return text;
 }
 
-}
+} // namespace
 
-ConfigPortal::ConfigPortal(Preferences &preferences, Field *fields, size_t fieldCount)
+ConfigPortal::ConfigPortal(Preferences &preferences, Field *fields,
+                           size_t fieldCount)
     : preferences_(preferences), fields_(fields), fieldCount_(fieldCount) {}
 
-ConfigPortal::Field::Field(const char *key, const char *label, Type type, unsigned maxLength)
+ConfigPortal::Field::Field(const char *key, const char *label, Type type,
+                           unsigned maxLength)
     : parameter(key, label, "", maxLength), type(type), maxLength(maxLength) {}
 
 bool ConfigPortal::begin(const char *ssid, const char *password) {
   for (size_t i = manager_.getParametersCount(); i < fieldCount_; ++i) {
     auto &parameter = fields_[i].parameter;
     const char *key = parameter.getID();
-    if (!key || !*key || std::strlen(key) > 15 || !manager_.addParameter(&parameter)) {
+    if (!key || !*key || std::strlen(key) > 15 ||
+        !manager_.addParameter(&parameter)) {
       return false;
     }
   }
@@ -61,9 +64,7 @@ bool ConfigPortal::open(const char *ssid, const char *password) {
   return configureServer();
 }
 
-bool ConfigPortal::isOpen() {
-  return manager_.getConfigPortalActive();
-}
+bool ConfigPortal::isOpen() { return manager_.getConfigPortalActive(); }
 
 bool ConfigPortal::configureServer() {
   if (!isOpen()) {
@@ -71,7 +72,8 @@ bool ConfigPortal::configureServer() {
   }
 
   auto &server = *manager_.server;
-  for (const char *route : {"/info", "/erase", "/restart", "/exit", "/close", "/update"}) {
+  for (const char *route :
+       {"/info", "/erase", "/restart", "/exit", "/close", "/update"}) {
     server.removeRoute(route);
   }
   server.removeRoute("/u", HTTP_POST);
@@ -91,9 +93,12 @@ bool ConfigPortal::configureServer() {
     }
     if (savingParams || savingWiFi) {
       const String source = request.header("Origin");
-      const bool sameOrigin = source == origin ||
-                              (source.isEmpty() && request.header("Referer").startsWith(origin + "/"));
-      if (request.method() != HTTP_POST || request.hostHeader() != host || !sameOrigin) {
+      const bool sameOrigin =
+          source == origin ||
+          (source.isEmpty() &&
+           request.header("Referer").startsWith(origin + "/"));
+      if (request.method() != HTTP_POST || request.hostHeader() != host ||
+          !sameOrigin) {
         request.send(403);
         return false;
       }
@@ -114,9 +119,7 @@ bool ConfigPortal::configureServer() {
   return true;
 }
 
-void ConfigPortal::handleClient() {
-  manager_.process();
-}
+void ConfigPortal::handleClient() { manager_.process(); }
 
 void ConfigPortal::end() {
   if (isOpen()) {
@@ -124,9 +127,7 @@ void ConfigPortal::end() {
   }
 }
 
-IPAddress ConfigPortal::address() const {
-  return WiFi.softAPIP();
-}
+IPAddress ConfigPortal::address() const { return WiFi.softAPIP(); }
 
 void ConfigPortal::loadParameters() {
   for (size_t i = 0; i < fieldCount_; ++i) {
@@ -144,7 +145,8 @@ void ConfigPortal::loadParameters() {
     } else if (field.type == Type::Text && storedType == PT_STR) {
       value = escapeHtml(preferences_.getString(key));
     }
-    field.parameter.setValue(value.c_str(), std::max<unsigned>(field.maxLength, value.length()));
+    field.parameter.setValue(
+        value.c_str(), std::max<unsigned>(field.maxLength, value.length()));
   }
 }
 
@@ -163,7 +165,8 @@ bool ConfigPortal::saveParameters(WebServer &server) {
     value.text = server.arg(key);
     if (!server.hasArg(key) || value.text.length() > field.maxLength ||
         std::strlen(value.text.c_str()) != value.text.length()) {
-      server.send(400, "text/plain", String("Invalid value for ") + label + ".");
+      server.send(400, "text/plain",
+                  String("Invalid value for ") + label + ".");
       return false;
     }
     if (field.type == Type::Number && !value.text.isEmpty()) {
@@ -172,7 +175,8 @@ bool ConfigPortal::saveParameters(WebServer &server) {
       value.number = std::strtod(value.text.c_str(), &end);
       if (end == value.text.c_str() || *end != '\0' || errno == ERANGE ||
           !std::isfinite(value.number)) {
-        server.send(400, "text/plain", String("Enter a valid number for ") + label + ".");
+        server.send(400, "text/plain",
+                    String("Enter a valid number for ") + label + ".");
         return false;
       }
     }
@@ -188,14 +192,16 @@ bool ConfigPortal::saveParameters(WebServer &server) {
     } else if (field.type == Type::Number) {
       saved = preferences_.putDouble(key, value.number) == sizeof(value.number);
     } else {
-      saved = preferences_.putString(key, value.text.c_str()) == value.text.length();
+      saved = preferences_.putString(key, value.text.c_str()) ==
+              value.text.length();
     }
     if (!saved) {
-      server.send(500, "text/plain", "Could not save settings. Please try again.");
+      server.send(500, "text/plain",
+                  "Could not save settings. Please try again.");
       return false;
     }
   }
   return true;
 }
 
-}
+} // namespace esp32common

@@ -13,7 +13,8 @@ struct HttpsBody {
   size_t remaining;
 
   size_t readBytes(char *buffer, size_t length) {
-    if (length > remaining) length = remaining;
+    if (length > remaining)
+      length = remaining;
     const size_t count = stream.Stream::readBytes(buffer, length);
     remaining -= count;
     return count;
@@ -37,7 +38,8 @@ bool getHttps(const char *url, const char *root, Reader read,
   http.useHTTP10(true);
   http.setConnectTimeout(5000);
   http.setTimeout(5000);
-  if (!http.begin(client, url)) return false;
+  if (!http.begin(client, url))
+    return false;
   http.addHeader("Cache-Control", "no-cache");
   const int status = http.GET();
   if (status != HTTP_CODE_OK) {
@@ -47,9 +49,10 @@ bool getHttps(const char *url, const char *root, Reader read,
                HTTPClient::errorToString(status).c_str(), details);
     return false;
   }
-  if (http.getSize() > 0 && size_t(http.getSize()) > maxBytes) return false;
+  if (http.getSize() > 0 && size_t(http.getSize()) > maxBytes)
+    return false;
   HttpsBody body{http.getStream(), maxBytes};
   return read(body);
 }
 
-}
+} // namespace esp32common

@@ -32,4 +32,4 @@ void printDeviceInfo() {
              static_cast<unsigned>(ESP.getFlashChipSize()));
 }
 
-}
+} // namespace esp32common
