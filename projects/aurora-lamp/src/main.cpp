@@ -22,18 +22,41 @@ constexpr char portalSsid[] = "Aurora Lamp Setup";
 constexpr char portalPassword[] = "aurora-setup";
 constexpr uint8_t setupButtonPin = 0;
 constexpr unsigned long debounceMs = 25;
-ConfigPortal::Field fields[] = {
+constexpr char startKey[] = "alertStart";
+constexpr char keepKey[] = "alertKeep";
+constexpr aurora::AlertThresholds defaults{};
+enum FieldIndex { Latitude, Longitude, Start, Keep, FieldCount };
+ConfigPortal::Field fields[FieldCount] = {
     {"latitude", "Latitude", ConfigPortal::Type::Number},
     {"longitude", "Longitude", ConfigPortal::Type::Number},
+    {startKey, "Start alert above (0-100, default 70)",
+     ConfigPortal::Type::Number},
+    {keepKey, "Clear alert below (0-100, default 55)",
+     ConfigPortal::Type::Number},
 };
 
+const char *validateSettings(const ConfigPortal::SubmittedValue *values) {
+  const aurora::AlertThresholds settings{
+      values[Start].text.isEmpty() ? defaults.start : values[Start].number,
+      values[Keep].text.isEmpty() ? defaults.keep : values[Keep].number};
+  return settings.valid() ? nullptr
+                          : "Enter visibility scores from 0 to 100. The clear "
+                            "threshold cannot exceed the start threshold.";
+}
+
 Preferences preferences;
-ConfigPortal portal(preferences, fields, sizeof(fields) / sizeof(fields[0]));
+ConfigPortal portal(preferences, fields, FieldCount, validateSettings);
 bool setupReady = false;
 std::atomic<bool> clockReady{false};
 
 struct Readings {
-  enum class Status { InvalidLocation, NoObservation, NoWeather, Ready };
+  enum class Status {
+    InvalidLocation,
+    NoObservation,
+    InsufficientCoverage,
+    NoWeather,
+    Ready
+  };
   Status status = Status::InvalidLocation;
   aurora::Observations observations;
   esp32common::Clouds clouds{};
@@ -69,22 +92,23 @@ Readings getReadings() {
       },
       96 * 1024);
   result.status = Readings::Status::NoObservation;
-  if (!received) {
-    monitor.reset();
+  if (!received)
     return result;
-  }
 
   if (!clouds.fresh(time(nullptr)) &&
       !esp32common::fetchClouds(latitude, longitude, clouds))
     clouds = {};
-
   const time_t now = time(nullptr);
   result.observations =
       aurora::estimateActivity(samples, latitude, longitude, now);
-  if (!result.observations.primary.station || !clouds.fresh(now)) {
-    monitor.reset();
-    if (result.observations.primary.station)
-      result.status = Readings::Status::NoWeather;
+  if (!result.observations.primary.station)
+    return result;
+  if (!result.observations.sufficientCoverage()) {
+    result.status = Readings::Status::InsufficientCoverage;
+    return result;
+  }
+  if (!clouds.fresh(now)) {
+    result.status = Readings::Status::NoWeather;
     return result;
   }
 
@@ -93,8 +117,15 @@ Readings getReadings() {
   result.clouds = clouds;
   result.sun = esp32common::solarElevation(utc, latitude, longitude);
   result.moon = esp32common::moonPosition(now, latitude, longitude);
-  result.view =
-      monitor.evaluate(result.observations, clouds, result.sun, result.moon);
+  aurora::AlertThresholds thresholds{
+      preferences.getDouble(startKey, defaults.start),
+      preferences.getDouble(keepKey, defaults.keep)};
+  if (!thresholds.valid()) {
+    logMessage("Invalid saved alert thresholds. Using defaults.");
+    thresholds = defaults;
+  }
+  result.view = monitor.evaluate(result.observations, clouds, result.sun,
+                                 result.moon, now, thresholds);
   result.status = Readings::Status::Ready;
   return result;
 }
@@ -106,6 +137,12 @@ void printReadings(const Readings &readings) {
   }
   if (readings.status == Readings::Status::NoObservation) {
     logMessage("Visibility unknown (no fresh FMI reading)");
+    return;
+  }
+
+  if (readings.status == Readings::Status::InsufficientCoverage) {
+    logMessage("Visibility unknown (insufficient station coverage, %.2f%%)",
+               readings.observations.coverage * 100);
     return;
   }
 
@@ -166,7 +203,10 @@ void monitorAurora() {
 
   const Readings readings = getReadings();
   printReadings(readings);
-  interval = readings.status == Readings::Status::Ready ? 5 * 60000 : 60000;
+  interval = readings.status == Readings::Status::Ready ||
+                     readings.status == Readings::Status::InsufficientCoverage
+                 ? 5 * 60000
+                 : 60000;
 }
 
 bool setupButtonPressed() {

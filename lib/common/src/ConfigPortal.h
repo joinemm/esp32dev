@@ -18,8 +18,16 @@ public:
     unsigned maxLength;
   };
 
+  struct SubmittedValue {
+    String text;
+    double number = 0;
+  };
+  // Values follow field order. Return an error message or nullptr to accept.
+  using Validator = const char *(*)(const SubmittedValue *);
+
   // Open the Preferences namespace for writing before calling begin().
-  ConfigPortal(Preferences &preferences, Field *fields, size_t fieldCount);
+  ConfigPortal(Preferences &preferences, Field *fields, size_t fieldCount,
+               Validator validate = nullptr);
 
   bool begin(const char *ssid, const char *password);
   bool open(const char *ssid, const char *password);
@@ -36,6 +44,7 @@ private:
   Preferences &preferences_;
   Field *fields_;
   size_t fieldCount_;
+  Validator validate_;
   WiFiManager manager_;
 };
 

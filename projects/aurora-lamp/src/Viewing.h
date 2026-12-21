@@ -18,18 +18,25 @@ inline double activityScore(const Observation &o) {
   return fmin(100, 80 + 40 * (o.index / red - 1));
 }
 
+constexpr double possibleScore = 25;
+
 struct Observations {
   Observation primary;
   Observation north;
   double activity = 0;
   double coverage = 0;
+
+  // Even ideal conditions must be able to reach "possible".
+  bool sufficientCoverage() const {
+    return 100 * sqrt(coverage) >= possibleScore;
+  }
 };
 
 inline Observations estimateActivity(const Samples &samples, double latitude,
                                      double longitude, time_t now) {
   Observations result;
   double total = 0;
-  double best = 0;
+  double best = -1; // Zero weight still means a fresh station reported.
   for (const auto &o : samples) {
     if (!o.fresh(now))
       continue;
@@ -94,12 +101,21 @@ struct Viewing {
       return "go outside now";
     if (score >= 50)
       return "likely";
-    return score >= 25 ? "possible" : "unlikely";
+    return score >= possibleScore ? "possible" : "unlikely";
   }
 };
 
+struct AlertThresholds {
+  double start = 70;
+  double keep = 55;
+
+  bool valid() const { return keep >= 0 && keep <= start && start <= 100; }
+};
+
 class Monitor {
+  AlertThresholds thresholds;
   Observation last{};
+  time_t lastEvaluation = 0;
   bool active = false;
 
 public:
@@ -110,20 +126,28 @@ public:
 
   Viewing evaluate(const Observations &observations,
                    const esp32common::Clouds &clouds, double sun,
-                   esp32common::Moon moon) {
+                   esp32common::Moon moon, time_t now,
+                   AlertThresholds settings = {}) {
+    if (settings.start != thresholds.start ||
+        settings.keep != thresholds.keep) {
+      thresholds = settings;
+      reset();
+    }
+    // Allow 30 seconds of network jitter on the device clock only.
+    constexpr int maxGap = 10 * 60;
     const auto &o = observations.primary;
     if (last.station != o.station || o.timestamp < last.timestamp ||
-        o.timestamp - last.timestamp > 300)
+        o.timestamp - last.timestamp > maxGap || now < lastEvaluation ||
+        now - lastEvaluation > maxGap + 30)
       active = false;
     last = o;
+    lastEvaluation = now;
 
     const double conditions = observingScore(clouds, sun, moon);
-    const double score = observations.activity * conditions / 100;
-    // Sparse coverage raises both alert thresholds by up to one activity
-    // band (40 points). Keep the 15-point hysteresis gap intact.
-    const double penalty = 40 * (1 - observations.coverage);
-    active = active ? score >= 55 + penalty
-                    : score >= 70 + penalty && o.index >= o.station->high;
+    const double score =
+        observations.activity * conditions / 100 * sqrt(observations.coverage);
+    active = active ? score >= thresholds.keep
+                    : score > thresholds.start && o.index >= o.station->high;
     return {conditions, score, active};
   }
 };

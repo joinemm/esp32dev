@@ -5,18 +5,17 @@ estimates. **Area activity** $A$ measures the strength of the magnetic
 disturbance around the observer. **Sky quality** $S$ measures how much darkness,
 cloud cover and moonlight favor seeing a display.
 
-Both scores range from 0 to 100. Multiplying them and dividing by 100 gives the
+Both scores range from 0 to 100. Geographic coverage $C$ scales their combined
 **visibility score** $V$.
 
 ```math
-V = \frac{A S}{100}
+V = \frac{A S}{100}\sqrt{C}
 ```
 
 <br>
 
-For example, activity of 80 under a sky rated 75 gives a visibility score of 60.
-A clear, dark sky preserves the full activity score. Daylight or complete low
-cloud reduces it to zero.
+For example, at full coverage, activity of 80 under a sky rated 75 gives a
+visibility score of 60. Daylight or complete low cloud reduces it to zero.
 
 This two-stage approach follows [Ge and Zhang (2026), _Aurora Hunter_][hunter].
 The lamp uses explicit scoring rules in place of the paper's trained models.
@@ -55,15 +54,16 @@ C = 1 - (1 - 0.849)(1 - 0.789)(1 - 0.616) \approx 0.988
 
 <br>
 
-With geographic coverage $C$ of about 98.8%, an alert starts at 70.5 points if
-Pello is red and stays active down to 55.5 points. Suppose the Sun is 20° below
-the horizon, the Moon has set and only low clouds are present.
+With the default thresholds and geographic coverage $C$ of about 98.8%, an alert
+starts above 70 points if Pello is red and stays active down to 55 points.
+Suppose the Sun is 20° below the horizon, the Moon has set and only low clouds
+are present.
 
 | Low cloud | Sky quality | Visibility | Previously off | Previously on  |
 | --------: | ----------: | ---------: | -------------- | -------------- |
-|        0% |         100 |       78.8 | Go outside now | Go outside now |
-|       50% |          75 |       59.1 | Likely         | Go outside now |
-|       80% |          36 |       28.4 | Possible       | Possible       |
+|        0% |         100 |       78.3 | Go outside now | Go outside now |
+|       50% |          75 |       58.7 | Likely         | Go outside now |
+|       80% |          36 |       28.2 | Possible       | Possible       |
 |      100% |           0 |          0 | Unlikely       | Unlikely       |
 
 The second row illustrates **hysteresis**. If clouds briefly obscure part of a
@@ -172,8 +172,8 @@ lamp displays 100C as coverage points.
 
 The distinction matters during outages. If only one station remains, its
 activity becomes the entire weighted mean whether its weight is 0.9 or 0.2. Its
-coverage is 90 or 20 points respectively. Lower coverage raises the alert
-thresholds without changing the estimated activity.
+coverage is 90 or 20 points respectively. Lower coverage reduces the visibility
+score without changing the estimated activity.
 
 ### Northern advisory
 
@@ -250,22 +250,17 @@ and the Moon's position and illumination using low-order orbital terms based on
 
 ## 4. When does the lamp recommend going outside?
 
-The final score V combines area activity and sky quality. A coverage penalty P
-raises the thresholds for starting and keeping an alert by the same amount,
-preserving a 15-point gap.
+The square root of coverage discounts every recommendation. At 25% coverage, the
+visibility score is halved. Even perfect conditions can only reach 50 points.
+Below 6.25% coverage, the maximum falls below the 25 points needed for
+“possible”, so the lamp reports **insufficient coverage** and leaves visibility
+unknown. This rule uses fresh station readings regardless of national borders.
 
-```math
-V = \frac{A S}{100} \qquad P = 40(1 - C)
-```
-
-<br>
-
-- **Start** when $V \ge 70 + P$ and the primary station is red.
-- **Keep** an active alert while $V \ge 55 + P$.
-
-At full coverage the thresholds are 70 and 55. At 50% coverage they rise to 90
-and 75. Below 25% coverage, starting a new alert would require more than 100
-points, so even a very strong distant reading cannot start one.
+- **Start alert above** a visibility score of 70 by default, provided the
+  primary station is red.
+- **Clear alert below** a visibility score of 55 by default.
+- A score exactly at the start threshold cannot start an alert. A score exactly
+  at the clear threshold keeps an active alert on.
 
 | First matching condition | Recommendation |
 | ------------------------ | -------------- |
@@ -274,11 +269,16 @@ points, so even a very strong distant reading cannot start one.
 | V ≥ 25                   | Possible       |
 | V < 25                   | Unlikely       |
 
-A location change, a different primary station, a backward timestamp or a gap
-exceeding five minutes between primary measurements resets the prior alert
-state. Missing magnetic data or weather also clears the alert. Without an
-eligible station or cloud data less than 15 minutes old, visibility is
-**unknown**. A missing measurement is different from a measured quiet sky.
+Missing data produces **unknown** visibility and no current alert. A successful
+reading can resume the previous alert if the primary station and location are
+unchanged and the observation timestamps are at most ten minutes apart. This
+allows one missed sample. A backward clock jump or more than ten minutes between
+successful evaluations (plus 30 seconds for network delays) also resets alert
+history.
+
+During the repeated hour when Finnish summer time ends, the lamp requires a
+second occurrence of a repeated FMI timestamp. A single row could be an hour
+old. If FMI merges the two occurrences, the lamp cannot use that sample.
 
 ## Research and limits
 
@@ -321,11 +321,18 @@ On first setup, join **Aurora Lamp Setup** with password `aurora-setup` and open
 the address printed on serial. Configure Wi-Fi and enter the observer's latitude
 and longitude in decimal degrees. North and east are positive. For central
 Rovaniemi, use `66.503` and `25.73`. The setup button on GPIO 0 toggles the
-portal. The lamp stores coordinates in Preferences under `aurora-settings` and
-pauses monitoring while the portal is open.
+portal. Monitoring pauses while the portal is open.
 
-The [monitor](src/main.cpp) refreshes every five minutes and retries incomplete
-readings after one minute. Logs show Finnish local time. The
+Set **Start alert above** and **Clear alert below** alongside the coordinates.
+Both use visibility scores from 0 to 100. The clear threshold cannot exceed the
+start threshold. Setting Start to 100 disables new alerts. Setting Clear to 0
+prevents the score alone from clearing an alert, even in daylight. Clear either
+field to restore its default. The lamp saves these settings in Preferences under
+`aurora-settings` and applies changes at the next successful refresh, starting
+with a fresh alert decision.
+
+The [monitor](src/main.cpp) refreshes every five minutes and retries missing FMI
+or weather data after one minute. Logs show Finnish local time. The
 [station table and geographic weights](src/Aurora.h) feed the
 [scoring model](src/Viewing.h), which uses the shared
 [solar](../../lib/common/src/Solar.h) and [lunar](../../lib/common/src/Moon.h)

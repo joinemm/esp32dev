@@ -22,8 +22,9 @@ String escapeHtml(String text) {
 } // namespace
 
 ConfigPortal::ConfigPortal(Preferences &preferences, Field *fields,
-                           size_t fieldCount)
-    : preferences_(preferences), fields_(fields), fieldCount_(fieldCount) {}
+                           size_t fieldCount, Validator validate)
+    : preferences_(preferences), fields_(fields), fieldCount_(fieldCount),
+      validate_(validate) {}
 
 ConfigPortal::Field::Field(const char *key, const char *label, Type type,
                            unsigned maxLength)
@@ -151,10 +152,6 @@ void ConfigPortal::loadParameters() {
 }
 
 bool ConfigPortal::saveParameters(WebServer &server) {
-  struct SubmittedValue {
-    String text;
-    double number = 0;
-  };
   std::vector<SubmittedValue> values(fieldCount_);
 
   for (size_t i = 0; i < fieldCount_; ++i) {
@@ -179,6 +176,13 @@ bool ConfigPortal::saveParameters(WebServer &server) {
                     String("Enter a valid number for ") + label + ".");
         return false;
       }
+    }
+  }
+
+  if (validate_) {
+    if (const char *error = validate_(values.data())) {
+      server.send(400, "text/plain", error);
+      return false;
     }
   }
 

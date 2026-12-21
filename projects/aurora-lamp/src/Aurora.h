@@ -120,6 +120,12 @@ bool readSeries(Input &input, time_t now, Samples &samples) {
   for (int i = 0; i < slots; ++i)
     wall[i] = chartTime(latest - i * 300);
 
+  // At the autumn rollback the first occurrence of a repeated timestamp
+  // is an hour old. Only a second row can establish a fresh reading.
+  bool repeated[slots];
+  for (int i = 0; i < slots; ++i)
+    repeated[i] = wall[i] == chartTime(latest - i * 300 - 3600);
+
   for (auto &sample : samples)
     sample = {};
   if (!expect("{"))
@@ -138,6 +144,7 @@ bool readSeries(Input &input, time_t now, Samples &samples) {
     if (!expect("\":{\"dataSeries\":["))
       return false;
 
+    bool seen[slots]{};
     double values[slots];
     for (double &value : values)
       value = NAN;
@@ -152,6 +159,10 @@ bool readSeries(Input &input, time_t now, Samples &samples) {
       for (int i = 0; i < slots; ++i) {
         if (stamp != int64_t(wall[i]) * 1000)
           continue;
+        if (repeated[i] && !seen[i]) {
+          seen[i] = true;
+          break;
+        }
         values[i] = std::isfinite(r) && r >= 0 ? r : NAN;
         break;
       }
