@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ArduinoJson.h>
+#include <Ntp.h>
 #include <cmath>
 #include <cstring>
 #include <ctime>
@@ -41,7 +42,7 @@ struct Observation {
   }
 };
 
-constexpr char finnishTimeZone[] = "EET-2EEST,M3.5.0/3,M10.5.0/4";
+using esp32common::finnishTimeZone;
 
 // FMI encodes Finnish wall time as UTC. Use the device's Finnish time zone
 // to resolve daylight saving for each sample, including across clock changes.

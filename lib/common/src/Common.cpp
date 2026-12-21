@@ -6,6 +6,23 @@
 
 namespace esp32common {
 
+bool setupButtonPressed() {
+  static bool lastReading = false;
+  static bool stablePressed = false;
+  static unsigned long changedAt = 0;
+  const bool pressed = digitalRead(0) == LOW;
+  const unsigned long now = millis();
+  if (pressed != lastReading) {
+    lastReading = pressed;
+    changedAt = now;
+  }
+  if (pressed == stablePressed || now - changedAt < 25) {
+    return false;
+  }
+  stablePressed = pressed;
+  return pressed;
+}
+
 void logMessage(const char *format, ...) {
   char timestamp[32];
   const time_t now = time(nullptr);

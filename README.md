@@ -4,8 +4,8 @@
 
 - [Aurora Lamp](projects/aurora-lamp/) combines geomagnetic activity, cloud
   cover and local sky brightness to estimate when to look for northern lights.
-- [Energy Price Display](projects/energy-price-display/) shows a sample
-  electricity price on a four-digit seven-segment display.
+- [Energy Price Display](projects/energy-price-display/) shows the current
+  Finnish electricity price on a four-digit seven-segment display.
 
 ## Libraries
 

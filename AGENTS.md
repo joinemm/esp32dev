@@ -26,7 +26,8 @@
 - Use WiFiManager’s stock pages and credential storage. Let the caller define
   extra fields and store them directly with Preferences.
 - Keep the main loop responsive so the portal and setup button work during
-  normal operation. Use UTC and the ESP32’s built-in NTP sync.
+  normal operation. Use UTC and keep the ESP32’s built-in NTP sync in the shared
+  Ntp module.
 - Wait for the NTP callback before starting HTTPS. Reuse `esp32common::getHttps`
   with the service's trusted CA. Parse JSON from `HttpsBody` inside the
   callback. Its timed reads handle pauses between TLS packets that caused empty

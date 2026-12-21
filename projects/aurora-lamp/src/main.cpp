@@ -5,12 +5,11 @@
 #include <Common.h>
 #include <ConfigPortal.h>
 #include <Https.h>
+#include <Ntp.h>
 #include <OpenMeteo.h>
 #include <Preferences.h>
 #include <Solar.h>
 #include <WiFi.h>
-#include <atomic>
-#include <esp_sntp.h>
 #include <time.h>
 
 namespace {
@@ -21,7 +20,6 @@ using esp32common::logMessage;
 constexpr char portalSsid[] = "Aurora Lamp Setup";
 constexpr char portalPassword[] = "aurora-setup";
 constexpr uint8_t setupButtonPin = 0;
-constexpr unsigned long debounceMs = 25;
 constexpr char startKey[] = "alertStart";
 constexpr char keepKey[] = "alertKeep";
 constexpr aurora::AlertThresholds defaults{};
@@ -47,7 +45,6 @@ const char *validateSettings(const ConfigPortal::SubmittedValue *values) {
 Preferences preferences;
 ConfigPortal portal(preferences, fields, FieldCount, validateSettings);
 bool setupReady = false;
-std::atomic<bool> clockReady{false};
 
 struct Readings {
   enum class Status {
@@ -197,7 +194,7 @@ void monitorAurora() {
   static unsigned long lastAttempt = 0;
   static unsigned long interval = 0;
   if (!WiFi.isConnected() || millis() - lastAttempt < interval ||
-      !clockReady.load())
+      !esp32common::clockReady())
     return;
   lastAttempt = millis();
 
@@ -207,23 +204,6 @@ void monitorAurora() {
                      readings.status == Readings::Status::InsufficientCoverage
                  ? 5 * 60000
                  : 60000;
-}
-
-bool setupButtonPressed() {
-  static bool lastReading = false;
-  static bool stablePressed = false;
-  static unsigned long changedAt = 0;
-  const bool pressed = digitalRead(setupButtonPin) == LOW;
-  const unsigned long now = millis();
-  if (pressed != lastReading) {
-    lastReading = pressed;
-    changedAt = now;
-  }
-  if (pressed == stablePressed || now - changedAt < debounceMs) {
-    return false;
-  }
-  stablePressed = pressed;
-  return pressed;
 }
 
 void printPortalAddress() {
@@ -241,29 +221,8 @@ void setup() {
   delay(2000);
 
   // A warm reset can retain the clock before Wi-Fi reconnects.
-  setenv("TZ", aurora::finnishTimeZone, 1);
-  tzset();
+  esp32common::startNtp(aurora::finnishTimeZone);
   esp32common::printDeviceInfo();
-
-  esp_sntp_set_time_sync_notification_cb([](timeval *) {
-    logMessage("NTP synchronized");
-    clockReady.store(true);
-  });
-  WiFi.onEvent(
-      [](arduino_event_id_t) {
-        logMessage("Wi-Fi connected  |  IP %s  |  RSSI %d dBm",
-                   WiFi.localIP().toString().c_str(),
-                   static_cast<int>(WiFi.RSSI()));
-        configTzTime(aurora::finnishTimeZone, "pool.ntp.org",
-                     "time.cloudflare.com");
-      },
-      ARDUINO_EVENT_WIFI_STA_GOT_IP);
-  WiFi.onEvent(
-      [](arduino_event_id_t, arduino_event_info_t info) {
-        logMessage("Wi-Fi disconnected  |  reason %u",
-                   static_cast<unsigned>(info.wifi_sta_disconnected.reason));
-      },
-      ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
 
   logMessage("Starting Wi-Fi");
   setupReady = preferences.begin("aurora-settings") &&
@@ -283,7 +242,7 @@ void loop() {
   if (wasOpen && !portal.isOpen())
     logMessage("Setup hotspot closed.");
   digitalWrite(LED_BUILTIN, WiFi.isConnected() ? LOW : HIGH);
-  if (setupReady && setupButtonPressed()) {
+  if (setupReady && esp32common::setupButtonPressed()) {
     if (portal.isOpen()) {
       portal.end();
       logMessage("Setup hotspot closed.");

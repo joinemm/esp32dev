@@ -29,6 +29,7 @@ public:
   ConfigPortal(Preferences &preferences, Field *fields, size_t fieldCount,
                Validator validate = nullptr);
 
+  void onSave(void (*callback)()) { manager_.setSaveParamsCallback(callback); }
   bool begin(const char *ssid, const char *password);
   bool open(const char *ssid, const char *password);
   bool isOpen();
@@ -37,6 +38,11 @@ public:
   IPAddress address() const;
 
 private:
+  // WiFiManager 2.0.17 has no public setter for its Back button.
+  struct PortalManager : WiFiManager {
+    PortalManager() { _showBack = true; }
+  };
+
   bool configureServer();
   void loadParameters();
   bool saveParameters(WebServer &server);
@@ -45,7 +51,7 @@ private:
   Field *fields_;
   size_t fieldCount_;
   Validator validate_;
-  WiFiManager manager_;
+  PortalManager manager_;
 };
 
 } // namespace esp32common
