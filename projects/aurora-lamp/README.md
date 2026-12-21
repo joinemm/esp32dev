@@ -1,18 +1,15 @@
 # Aurora Lamp
 
 **Is it worth stepping outside to look for auroras now?** The lamp combines
-two estimates. **Area activity** measures the strength of the magnetic
-disturbance around the observer. **Sky quality** measures how much darkness,
+two estimates. **Area activity** $A$ measures the strength of the magnetic
+disturbance around the observer. **Sky quality** $S$ measures how much darkness,
 cloud cover and moonlight favor seeing a display.
 
-Both scores range from 0 to 100. Their product gives the **visibility score**.
+Both scores range from 0 to 100. Multiplying them and dividing by 100 gives
+the **visibility score** $V$.
 
-```text
-V = A × S / 100
-
-A = area activity
-S = sky quality
-V = visibility
+```math
+V = \frac{A S}{100}
 ```
 
 For example, activity of 80 under a sky rated 75 gives a visibility score
@@ -42,15 +39,17 @@ Ranua is closest by straight-line distance. **Pello is the primary station**
 because its latitude is closer to the observer's. Sodankylä supplies the
 strongest northern advisory. All three contribute to the local estimate.
 
-```text
-A = (0.849 × 80 + 0.789 × 61 + 0.616 × 100) / (0.849 + 0.789 + 0.616)
-  ≈ 78.8
-
-Coverage = 1 − (1 − 0.849)(1 − 0.789)(1 − 0.616)
-         ≈ 0.988
+```math
+A = \frac{0.849 \cdot 80 + 0.789 \cdot 61 + 0.616 \cdot 100}
+         {0.849 + 0.789 + 0.616}
+  \approx 78.8
 ```
 
-With this coverage, an alert starts at 70.5 points if Pello is red and
+```math
+C = 1 - (1 - 0.849)(1 - 0.789)(1 - 0.616) \approx 0.988
+```
+
+With geographic coverage $C$ of about 98.8%, an alert starts at 70.5 points if Pello is red and
 stays active down to 55.5 points. Suppose the Sun is 20° below the horizon,
 the Moon has set and only low clouds are present.
 
@@ -94,10 +93,12 @@ The model gives a rising disturbance a small boost and a fading one a
 small penalty. Throughout this document, clamp(x, a, b) limits x to the
 interval from a to b.
 
-```text
-ΔR = R(t) − R(t − 30 min)
-T  = clamp(5 × ΔR / H, −5, 5)
-a  = clamp(B + T, 0, 100)
+```math
+\begin{aligned}
+\Delta R &= R(t) - R(t - 30\,\text{min}) \\
+T &= \operatorname{clamp}\left(\frac{5\,\Delta R}{H}, -5, 5\right) \\
+a &= \operatorname{clamp}(B + T, 0, 100)
+\end{aligned}
 ```
 
 Here **t** is the station's latest observation time and **a** is its
@@ -119,11 +120,17 @@ For station i, use [coordinates][image] φᵢ and λᵢ. Wrap the longitude
 difference to the interval from −π to π. A local planar approximation
 gives northward and eastward offsets in kilometres.
 
-```text
-Nᵢ = 6371 × (φᵢ − φ)
-Eᵢ = 6371 × (λᵢ − λ) × cos((φᵢ + φ) / 2)
+```math
+\begin{aligned}
+N_i &= 6371(\varphi_i - \varphi) \\
+E_i &= 6371(\lambda_i - \lambda)\cos\left(\frac{\varphi_i + \varphi}{2}\right)
+\end{aligned}
+```
 
-wᵢ = exp(−½ × ((Nᵢ / 100)² + (Eᵢ / 200)²))
+```math
+w_i = \exp\left[-\frac{1}{2}\left(
+\left(\frac{N_i}{100}\right)^2 + \left(\frac{E_i}{200}\right)^2
+\right)\right]
 ```
 
 For example, 100 km north and 200 km east each give a weight of about 0.61
@@ -140,9 +147,9 @@ the north–south scale. The Gaussian shape and 2:1 ratio are design choices.
 Sum over all stations with fresh readings. Each station contributes its
 adjusted activity aᵢ in proportion to its weight wᵢ.
 
-```text
-A = Σ(wᵢ × aᵢ) / Σwᵢ
-C = 1 − ∏(1 − wᵢ)
+```math
+A = \frac{\sum_i w_i a_i}{\sum_i w_i}
+\qquad C = 1 - \prod_i (1 - w_i)
 ```
 
 **A** is the weighted mean. **C** measures geographic coverage from 0 to 1.
@@ -160,8 +167,8 @@ A display to the north may be visible near the horizon or move south.
 Following [FMI's guidance][fmi], the lamp considers fresh stations north
 of the observer that have reached at least yellow, excluding the primary.
 
-```text
-Northern signalᵢ = Bᵢ × wᵢ × Nᵢ / √(Nᵢ² + Eᵢ²)
+```math
+\text{Northern signal}_i = B_i w_i \frac{N_i}{\sqrt{N_i^2 + E_i^2}}
 ```
 
 The last factor is the cosine of the bearing from north. It equals one
@@ -179,8 +186,8 @@ factor can reduce visibility independently.
 
 For solar elevation h in degrees, negative below the horizon,
 
-```text
-D = clamp((−h − 6) / 12, 0, 1)
+```math
+D = \operatorname{clamp}\left(\frac{-h - 6}{12}, 0, 1\right)
 ```
 
 The model gives no credit for darkness at −6° or higher, half credit at
@@ -192,12 +199,11 @@ Let total, low, mid and high be [Open-Meteo cloud cover][weather]
 percentages from 0 to 100. The model uses the largest weighted cover
 fraction to avoid adding overlapping layers.
 
-```text
-F = max(0.5 × total, low, 0.9 × mid, 0.7 × high) / 100
-Cloud transmission factor = 1 − F²
+```math
+F = \frac{\max(0.5\,\text{total},\, \text{low},\, 0.9\,\text{mid},\, 0.7\,\text{high})}{100}
 ```
 
-The quadratic penalty leaves room for viewing through gaps. A sky with
+The cloud transmission factor is $1 - F^2$. This quadratic penalty leaves room for viewing through gaps. A sky with
 50% low cloud retains 75% of the score. At 100% low cloud the score falls
 to zero. A completely overcast high layer alone retains 51%. This is why
 the total cloud percentage alone cannot explain the sky score.
@@ -208,9 +214,11 @@ Let f be the illuminated fraction of the Moon from 0 to 1 and m its
 elevation in radians. A Moon below the horizon contributes no penalty.
 A full Moon directly overhead reduces the score by 25%.
 
-```text
-M = f × max(0, sin(m))
-S = 100 × D × (1 − F²) × (1 − 0.25M)
+```math
+\begin{aligned}
+M &= f \max(0, \sin m) \\
+S &= 100 D (1 - F^2)(1 - 0.25 M)
+\end{aligned}
 ```
 
 The lamp estimates the Sun's elevation using NOAA's fractional-year
@@ -223,15 +231,14 @@ The final score V combines area activity and sky quality. A coverage
 penalty P raises the thresholds for starting and keeping an alert by the
 same amount, preserving a 15-point gap.
 
-```text
-V = A × S / 100
-P = 40 × (1 − C)
-
-Start an alert    V ≥ 70 + P  and the primary station is red
-Keep an alert     V ≥ 55 + P
+```math
+V = \frac{A S}{100} \qquad P = 40(1 - C)
 ```
 
-Only the start decision requires a red primary reading. At full coverage
+- **Start** when $V \ge 70 + P$ and the primary station is red.
+- **Keep** an active alert while $V \ge 55 + P$.
+
+At full coverage
 the thresholds are 70 and 55. At 50% coverage they rise to 90 and 75.
 Below 25% coverage, starting a new alert would require more than 100
 points, so even a very strong distant reading cannot start one.
